@@ -1,5 +1,5 @@
 /* SongBook : hors connexion + lecture des fichiers privés Supabase */
-const V = "sb-web-v1", SHELL = "sb-shell-" + V, BLOBS = "sb-blobs", AUTHC = "sb-auth";
+const V = "sb-web-v2", SHELL = "sb-shell-" + V, BLOBS = "sb-blobs", AUTHC = "sb-auth";
 const SCOPE = new URL(self.registration.scope).pathname;           // ex. /songbook/
 const PRE = ["./", "index.html", "config.js", "songbook.js", "manifest.webmanifest", "vendor/supabase.js", "lib/pdf.min.js", "lib/pdf.worker.min.js", "lib/jspdf.umd.min.js", "icons/icon-192.png", "icons/icon-512.png"];
 let AUTH = null;

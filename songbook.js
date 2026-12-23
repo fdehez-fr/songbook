@@ -119,6 +119,35 @@
   /* ---- déconnexion ---- */
   window.SBLogout = async () => { try { await sb.auth.signOut(); } catch {} try { localStorage.removeItem(LS); } catch {} location.reload(); };
 
+
+  /* ---- dossier « Packs » surveillé (Chrome / Edge) ---- */
+  const idb = () => new Promise((res, rej) => { const r = indexedDB.open("songbook", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const kvGet = async k => { const d = await idb(); return new Promise(r => { const q = d.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); };
+  const kvSet = async (k, v) => { const d = await idb(); return new Promise(r => { const t = d.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => r(); t.onerror = () => r(); }); };
+  window.SBFolderSupported = !!window.showDirectoryPicker;
+  window.SBPickFolder = async () => {
+    const h = await window.showDirectoryPicker({ id: "songbook-packs", mode: "read" });
+    await kvSet("packsDir", h); return h.name;
+  };
+  window.SBFolderName = async () => { const h = await kvGet("packsDir"); return h ? h.name : null; };
+  window.SBSyncFolder = async (interactive, onStep) => {
+    const h = await kvGet("packsDir"); if (!h) return { none: true };
+    let perm = await h.queryPermission({ mode: "read" });
+    if (perm !== "granted" && interactive) perm = await h.requestPermission({ mode: "read" });
+    if (perm !== "granted") return { needPermission: true };
+    const done = (await kvGet("packsDone")) || {};
+    let added = 0, packs = 0;
+    for await (const [name, e] of h.entries()) {
+      if (e.kind !== "file" || !/\.zip$/i.test(name)) continue;
+      const f = await e.getFile(), key = name + "|" + f.size + "|" + f.lastModified;
+      if (done[key]) continue;
+      onStep && onStep("Import de « " + name.replace(/\.zip$/i, "") + " »…");
+      const r = await window.SBImportPack(f, onStep);
+      added += r.added; packs++; done[key] = Date.now(); await kvSet("packsDone", done);
+    }
+    return { added, packs };
+  };
+
   /* ---- import d'un pack (.zip préparé par Claude : pack.json + files/) ---- */
   async function unzip(file) {
     const buf = await file.arrayBuffer(), v = new DataView(buf), u8 = new Uint8Array(buf);

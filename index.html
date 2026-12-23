@@ -199,6 +199,11 @@ body.in-app .st-bar{padding-top:34px}
 .prom .phd{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;height:57px;padding:0 12px;background:#fff;border-bottom:1px solid #e6e0d4}
 .prom .phd b{flex:1;font-size:14px}
 .prom .phd button{border:1px solid #d8d1c3;background:#fff;color:#15130f;border-radius:10px;min-height:40px;padding:6px 12px;font-weight:600}
+.prom .phd .menuw{position:relative}.prom .phd .dots{border-radius:50%;width:40px;height:40px;padding:0 0 8px;background:#fff;color:#15130f;border-color:#d8d1c3}
+.prom .phd .menu{right:0;left:auto;top:calc(100% + 6px);background:#fff;color:#15130f;border-color:#e6e0d4}
+.prom .phd .menu button{border:0;border-radius:8px;min-height:44px;width:100%;text-align:left;background:none}
+.prom .phd .done{background:#15130f;color:#fff;border-color:#15130f}
+#stage.prmode .hud .lyrb{display:none}
 .prom .sec{position:sticky;top:57px;z-index:1;display:flex;align-items:center;gap:8px;padding:12px 14px 6px;background:#fbf9f5;font-family:Oswald,"Arial Narrow",sans-serif;font-weight:700;text-transform:uppercase;font-size:15px;border-bottom:1px solid #e6e0d4}
 .prom .sec i{width:5px;height:18px;border-radius:2px;display:inline-block}
 .prom .pb{display:grid;grid-template-columns:2.6em auto minmax(0,1fr);gap:12px;align-items:center;padding:6px 14px;border-bottom:1px solid #f0ece2;scroll-margin:40vh}
@@ -242,7 +247,20 @@ body.in-app .st-bar{padding-top:34px}
 .choice button:hover{border-color:var(--acc)}
 .hud.meas{position:fixed;visibility:hidden;pointer-events:none;left:0;top:0;display:block;width:max-content;padding:0;border:0}
 .hud.meas>*{display:inline-flex;width:auto!important;flex:none}
-@media (max-width:560px){.hud{flex-wrap:wrap}.hud .rname{width:auto;flex:1 1 40%}.hud .cells{flex:1 1 100%;justify-content:flex-start}}
+@media (max-width:640px){
+  .hud{flex-wrap:wrap;padding:6px max(10px,var(--safe-r)) 6px max(10px,var(--safe-l));gap:6px 10px}
+  .hud .num{gap:4px}.hud .bar{font-size:30px}.hud .beats i{width:7px;height:7px}
+  .hud .rname{width:auto;flex:1 1 0;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hud .cells{flex:none;gap:8px}
+  .hud .cell.big{height:44px;font-size:24px;width:calc(var(--cellw,7em) * .62)}
+  .hud .cell.small{height:30px;font-size:15px;width:calc(var(--cellw,7em) * .4)}
+  .hud .lyrb{flex:1 1 100%}.hud .lyrb .lc{font-size:16px}.hud .lyrb .ln{font-size:13px}
+  .prom .phd{position:static;height:48px}
+  .prom .sec{top:0}
+  .prom .pb{scroll-margin:30vh}
+}
+.bkrow select{width:100%;background:#0f0d10;border:1px solid #2d2830;border-radius:12px;min-height:44px;padding:6px 10px;color:#f2ede6}
+.bkrow{grid-template-columns:6.5em minmax(0,1fr)!important}
 .transport{background:#1b171d;border-top:1px solid #2d2830;padding:10px max(12px,var(--safe-r)) calc(10px + var(--safe-b)) max(12px,var(--safe-l))}
 .tr1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .play{width:56px;height:56px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
@@ -271,8 +289,13 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
   .st-bar::-webkit-scrollbar{display:none}
   .st-bar>*{flex:none}
   .st-bar .ttl{display:none}
-  .time{min-width:0}
-  .tr1 select{flex:1 1 100%;max-width:none;order:5}
+  .transport{padding:6px max(10px,var(--safe-r)) calc(6px + var(--safe-b)) max(10px,var(--safe-l))}
+  .tr1{gap:6px;flex-wrap:wrap}
+  .tr1 .sbtn{height:40px;min-width:40px}
+  .play{width:48px;height:48px}
+  .time{min-width:0;flex:1 1 auto;font-size:13px}
+  .seek{order:6;flex:1 1 100%;height:30px}
+  .seek .segs,.seek .done{top:10px;height:10px}.seek .head{top:4px;height:22px}
 }
 </style>
 <section id="stage" class="hidden" aria-label="Scène">
@@ -296,6 +319,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
   <div class="transport">
     <div class="panel hidden" id="panel">
       <h3>Son du backing</h3>
+      <div class="prow bkrow"><label for="bkSel">Backing</label><span id="bkSlot"></span></div>
       <div class="prow"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="150" step="1" value="100"><output id="volO">100 %</output></div>
       <div class="prow"><label for="spd">Vitesse</label><input id="spd" type="range" min="60" max="100" step="5" value="100"><output id="spdO">100 %</output></div>
       <h3 style="margin-top:14px">Égaliseur</h3>
@@ -564,10 +588,33 @@ async function importPack() {
   } catch (e) { console.error(e); t.textContent = "Import impossible : " + (e && e.message || "fichier illisible"); }
   setTimeout(() => t.remove(), 5000);
 }
+async function chooseFolder() {
+  const cur = await window.SBFolderName().catch(() => null);
+  const close = openModal(el("div", {},
+    el("h2", { class: "disp", text: "Dossier des nouveaux morceaux" }),
+    el("p", { class: "note", text: "Choisis une fois le dossier « Packs » (Musique › Claude › SongBook appli › Packs). Chaque morceau que Claude y dépose est ajouté tout seul à l'ouverture de l'appli sur ce Mac." }),
+    cur ? el("p", { text: "Dossier actuel : " + cur }) : null,
+    el("div", { class: "frow" }, el("button", { class: "btn primary", onclick: async () => {
+      try { await window.SBPickFolder(); close(); syncFolder(true); } catch (e) { if (e && e.name !== "AbortError") toast("Dossier non accessible"); }
+    } }, cur ? "Changer de dossier" : "Choisir le dossier"),
+      cur ? el("button", { class: "btn", onclick: () => { close(); syncFolder(true); } }, "Vérifier maintenant") : null)));
+}
+let syncing = false;
+async function syncFolder(interactive) {
+  if (syncing || !window.SBSyncFolder || !S.canEdit) return; syncing = true;
+  let t = null;
+  try {
+    const r = await window.SBSyncFolder(interactive, m => { if (!t) { t = el("div", { class: "toast" }); document.body.append(t); } t.textContent = m; });
+    if (r.needPermission && !interactive && !window.__sbAsked) { window.__sbAsked = true; const b = el("div", { class: "toast", style: "cursor:pointer" }, "Nouveaux morceaux à vérifier : touchez ici"); b.onclick = () => { b.remove(); syncFolder(true); }; document.body.append(b); setTimeout(() => b.remove(), 12000); }
+    else if (r.packs) { if (!t) { t = el("div", { class: "toast" }); document.body.append(t); } t.textContent = r.added ? r.added + " nouveau(x) morceau(x) ajouté(s)" : "Rien de nouveau"; }
+    else if (interactive && !r.none) toast("Pas de nouveau morceau dans le dossier");
+  } catch (e) { console.error(e); if (t) t.textContent = "Import impossible : " + (e && e.message || "erreur"); }
+  syncing = false; if (t) setTimeout(() => t.remove(), 4000);
+}
 function renderLibMenu() {
   const box = $("#libMenu"); if (!box) return;
   const arch = S.songs.filter(s => s.archived);
-  box.replaceChildren(dotsMenu([["Préparer pour jouer hors connexion", () => prepOffline()], S.canEdit ? [`Morceaux archivés (${arch.length})`, () => showArchived()] : null, S.canEdit ? ["Importer un pack de morceaux…", () => importPack()] : null, null, ["Se déconnecter", () => window.SBLogout()]].filter((x, i, a) => x || (i && a[i - 1]))));
+  box.replaceChildren(dotsMenu([["Préparer pour jouer hors connexion", () => prepOffline()], S.canEdit ? [`Morceaux archivés (${arch.length})`, () => showArchived()] : null, S.canEdit && window.SBFolderSupported ? ["Dossier des nouveaux morceaux…", () => chooseFolder()] : null, S.canEdit ? ["Importer un pack de morceaux…", () => importPack()] : null, null, ["Se déconnecter", () => window.SBLogout()]].filter((x, i, a) => x || (i && a[i - 1]))));
 }
 function showNotes(s) {
   openModal(el("div", {}, el("h2", { class: "disp", text: "Notes" }), el("p", { text: s.notes, style: "white-space:pre-line" })));
@@ -685,7 +732,7 @@ function openStage(s, opt = {}) {
   renderDocTabs();
   const bk = s.backings || [];
   const sel = $("#bkSel"); sel.replaceChildren(...bk.map((b, i) => el("option", { value: i, text: b.label })));
-  sel.classList.toggle("hidden", bk.length < 2);
+  sel.classList.toggle("hidden", bk.length < 2); placeBk();
   const i = Math.min(store.get("bk-" + s.id, 0), Math.max(0, bk.length - 1)); sel.value = i;
   if (bk.length && (P.song !== s.id || P.bk !== i)) loadBacking(s, i);
   P.secs = sectionsOf(s).sort((a, b) => a.bar - b.bar);
@@ -696,6 +743,14 @@ function openStage(s, opt = {}) {
   if (opt.play && bk.length) play();
   tick();
 }
+const phoneMQ = matchMedia("(max-width:640px)");
+function placeBk() {
+  const sel = $("#bkSel"), slot = $("#bkSlot"), home = $("#sndBtn");
+  if (phoneMQ.matches) { if (sel.parentElement !== slot) slot.append(sel); }
+  else if (sel.parentElement === slot) home.before(sel);
+  $(".bkrow").classList.toggle("hidden", !phoneMQ.matches || sel.classList.contains("hidden"));
+}
+phoneMQ.addEventListener?.("change", placeBk);
 function closeStage() {
   $("#stage").classList.add("hidden"); $("#panel").classList.add("hidden"); document.body.style.overflow = "";
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -784,6 +839,7 @@ const pdfCache = new Map();
 async function showDoc() {
   const pages = $("#pages");
   pages.classList.toggle("pr", !!(V.doc && (V.doc.key === "prompteur" || isPart(V.doc))));
+  $("#stage").classList.toggle("prmode", !!(V.doc && V.doc.key === "prompteur")); $("#hud").dataset.k = "";
   if (!V.doc) { pages.replaceChildren(el("div", { class: "nodoc", text: "Pas encore de grille ni de paroles pour ce morceau." })); return; }
   if (V.doc.key === "prompteur") { V.pdfKey = null; V.pdf = null; renderPrompter(); return; }
   if (isPart(V.doc)) { V.pdfKey = null; V.pdf = null; renderPart(V.doc.key); return; }
@@ -879,7 +935,10 @@ function renderPrompter() {
   const L = { ...(s.lyrics || {}) }; PR.map = L; PR.cur = -1;
   const box = el("div", { class: "prom" }); box.style.setProperty("--pz", V.zoom);
   const hd = el("div", { class: "phd" }, el("b", { text: "Prompteur chant" }));
-  if (S.canEdit) hd.append(el("button", { onclick: () => openPaste(null) }, "Coller les paroles"), el("button", { onclick: () => { PR.edit = !PR.edit; renderPrompter(); } }, PR.edit ? "Terminé" : "Modifier"));
+  if (S.canEdit) {
+    if (PR.edit) hd.append(el("button", { class: "done", onclick: () => { PR.edit = false; renderPrompter(); } }, "Terminé"));
+    hd.append(dotsMenu([["Coller les paroles", () => openPaste(null)], [PR.edit ? "Terminer les modifications" : "Modifier les paroles", () => { PR.edit = !PR.edit; renderPrompter(); }]]));
+  }
   box.append(hd);
   const n = (s.chords || []).length;
   const sungSet = new Set((s.sung || []).map(Number));
@@ -889,7 +948,7 @@ function renderPrompter() {
     if (r && (!lastRow || r.bar !== lastRow.bar)) {
       lastRow = r; const st = (s.cells || [])[b] || "";
       const sw = el("i"); sw.style.background = /^#/.test(st) ? st : st === "tacet" ? "#cfc8ba" : "#c8102e";
-      const rr = r; box.append(el("div", { class: "sec" }, sw, r.name, S.canEdit ? el("button", { onclick: () => openPaste(rr) }, "Coller") : null));
+      const rr = r; box.append(el("div", { class: "sec" }, sw, r.name, S.canEdit && PR.edit ? el("button", { onclick: () => openPaste(rr) }, "Coller") : null));
     }
     const txt = L[b] || "";
     const t = PR.edit ? el("input", { value: txt, "aria-label": "Paroles mesure " + b, oninput: e => { PR.map[b] = e.target.value; savePrompter(); } }) : el("div", { class: "t", text: txt });
@@ -1470,6 +1529,7 @@ function drawIcon() {
 }
 let instEvt = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); instEvt = e; const b = $("#installBtn"); b.classList.remove("hidden"); b.onclick = async () => { instEvt.prompt(); const r = await instEvt.userChoice.catch(() => null); if (r && r.outcome === "accepted") b.classList.add("hidden"); }; });
+addEventListener("focus", () => { if (S.songs.length || true) syncFolder(false); });
 addEventListener("appinstalled", () => $("#installBtn").classList.add("hidden"));
 (async () => {
   if (!window.claude || !claude.use) return;
@@ -1497,7 +1557,7 @@ syncPlayBtn();
   const timer = setTimeout(() => { if (!fresh) { $("#status").classList.remove("hidden"); $("#status").textContent = S.songs.length ? "Connexion lente : la liste peut ne pas être à jour." : "Le répertoire ne répond pas encore… vérifiez la connexion."; } }, 10000);
   db.collection("songs").onSnapshot(snap => {
     S.songs = snap.docs.filter(d => d.exists).map(d => ({ id: d.id, ...d.data() }));
-    if (!snap.metadata.fromCache) { fresh = true; clearTimeout(timer); }
+    if (!snap.metadata.fromCache) { if (!fresh) setTimeout(() => syncFolder(false), 800); fresh = true; clearTimeout(timer); }
     const cur = S.cur && S.songs.find(x => x.id === S.cur.id);
     if (cur) S.cur = cur;
     if (!$("#song").classList.contains("hidden") || location.hash.length > 1) {
