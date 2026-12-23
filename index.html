@@ -194,6 +194,7 @@ body.in-app .st-bar{padding-top:34px}
 .hud .lyrb{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:3px}
 .hud .lyrb .lc{font-weight:700;font-size:clamp(17px,2.4vw,26px);line-height:1.2;color:#fff}
 .hud .lyrb .ln{font-weight:500;font-size:clamp(13px,1.6vw,17px);line-height:1.25;color:#8d8590}
+.hud .lyrb .lc,.hud .lyrb .ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pages.pr{display:block;width:auto;min-width:0;padding:0 0 45vh}
 .prom{--pf:calc(22px * var(--pz,1));max-width:980px;margin:0 auto;background:#fbf9f5;color:#15130f;min-height:100%}
 .prom .phd{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;height:57px;padding:0 12px;background:#fff;border-bottom:1px solid #e6e0d4}
@@ -247,13 +248,15 @@ body.in-app .st-bar{padding-top:34px}
 .hud.meas{position:fixed;visibility:hidden;pointer-events:none;left:0;top:0;display:block;width:max-content;padding:0;border:0}
 .hud.meas>*{display:inline-flex;width:auto!important;flex:none}
 @media (max-width:640px){
-  .hud{flex-wrap:wrap;padding:6px max(10px,var(--safe-r)) 6px max(10px,var(--safe-l));gap:6px 10px}
+  .hud{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:6px max(10px,var(--safe-r)) 6px max(10px,var(--safe-l));gap:4px 10px}
+  .hud .num{grid-row:1 / span 2;align-self:start}
+  .hud .lyrb{grid-column:2 / 4;grid-row:2}
   .hud .num{gap:4px}.hud .bar{font-size:30px}.hud .beats i{width:7px;height:7px}
   .hud .rname{width:auto;flex:1 1 0;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hud .cells{flex:none;gap:8px}
   .hud .cell.big{height:44px;font-size:24px;width:calc(var(--cellw,7em) * .62)}
   .hud .cell.small{height:30px;font-size:15px;width:calc(var(--cellw,7em) * .4)}
-  .hud .lyrb{flex:1 1 100%;gap:1px}.hud .lyrb .lc{font-size:16px;line-height:1.2}.hud .lyrb .ln{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hud .lyrb{gap:1px}.hud .lyrb .lc{font-size:16px;line-height:1.2}.hud .lyrb .ln{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .prom .phd{position:static;height:48px}
   .prom .sec{top:0}
   .prom .pb{scroll-margin:30vh}
@@ -1308,7 +1311,7 @@ function renderHud(t) {
     const L = s.lyrics, cur = isCount ? "" : (L[bar] || "");
     let nb = bar + 1; while (nb < bar + 9 && !(L[nb] || "").trim()) nb++;
     const nxt = (L[nb] || "").trim() ? L[nb] : "";
-    kids.push(el("div", { class: "lyrb" }, cur ? el("div", { class: "lc", text: cur }) : null, nxt ? el("div", { class: "ln", text: nxt }) : null));
+    kids.push(el("div", { class: "lyrb" }, el("div", { class: "lc", text: cur || "\u00a0" }), el("div", { class: "ln", text: nxt || "\u00a0" })));
   }
   if (ctlNow && P.lastCue !== bar) { P.lastCue = bar; hud.classList.remove("flash"); void hud.offsetWidth; hud.classList.add("flash"); }
   hud.replaceChildren(...kids);
