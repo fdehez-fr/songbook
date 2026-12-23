@@ -194,7 +194,7 @@ body.in-app .st-bar{padding-top:34px}
 .hud .lyrb{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:3px}
 .hud .lyrb .lc{font-weight:700;font-size:clamp(17px,2.4vw,26px);line-height:1.2;color:#fff}
 .hud .lyrb .ln{font-weight:500;font-size:clamp(13px,1.6vw,17px);line-height:1.25;color:#8d8590}
-.hud .lyrb .lc,.hud .lyrb .ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud .lyrb .lc,.hud .lyrb .ln{white-space:nowrap;overflow:hidden}
 .pages.pr{display:block;width:auto;min-width:0;padding:0 0 45vh}
 .prom{--pf:calc(22px * var(--pz,1));max-width:980px;margin:0 auto;background:#fbf9f5;color:#15130f;min-height:100%}
 .prom .phd{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;height:57px;padding:0 12px;background:#fff;border-bottom:1px solid #e6e0d4}
@@ -250,13 +250,14 @@ body.in-app .st-bar{padding-top:34px}
 @media (max-width:640px){
   .hud{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:6px max(10px,var(--safe-r)) 6px max(10px,var(--safe-l));gap:4px 10px}
   .hud .num{grid-row:1 / span 2;align-self:start}
-  .hud .lyrb{grid-column:2 / 4;grid-row:2}
+  .hud .lyrb{grid-column:2 / 4;grid-row:2;text-align:right;align-items:flex-end;height:38px;overflow:hidden;justify-content:flex-end}
+  .hud .lyrb .lc,.hud .lyrb .ln{width:100%}
   .hud .num{gap:4px}.hud .bar{font-size:30px}.hud .beats i{width:7px;height:7px}
   .hud .rname{width:auto;flex:1 1 0;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hud .cells{flex:none;gap:8px}
   .hud .cell.big{height:44px;font-size:24px;width:calc(var(--cellw,7em) * .62)}
   .hud .cell.small{height:30px;font-size:15px;width:calc(var(--cellw,7em) * .4)}
-  .hud .lyrb{gap:1px}.hud .lyrb .lc{font-size:16px;line-height:1.2}.hud .lyrb .ln{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hud .lyrb{gap:1px}.hud .lyrb .lc{font-size:16px;line-height:1.2}.hud .lyrb .ln{font-size:13px;}
   .prom .phd{position:static;height:48px}
   .prom .sec{top:0}
   .prom .pb{scroll-margin:30vh}
@@ -273,9 +274,9 @@ body.in-app .st-bar{padding-top:34px}
   .hud .cells{gap:8px}
   .hud .cell.big{height:40px;font-size:24px;width:calc(var(--cellw,7em) * .7)}
   .hud .cell.small{height:30px;font-size:16px;width:calc(var(--cellw,7em) * .45)}
-  .hud .lyrb{flex:1 1 0;min-width:0}
-  .hud .lyrb .lc{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .hud .lyrb .ln{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hud .lyrb{flex:1 1 0;min-width:0;height:40px;overflow:hidden;justify-content:center}
+  .hud .lyrb .lc{font-size:17px;}
+  .hud .lyrb .ln{font-size:13px;}
   .transport{padding:4px max(12px,var(--safe-r)) calc(4px + var(--safe-b)) max(12px,var(--safe-l))}
   .tr1{flex-wrap:nowrap;gap:6px}
   .tr1 .sbtn{height:36px;min-width:36px}
@@ -1287,6 +1288,17 @@ function chooseMode(s) {
 }
 function barAt(t) { const b = P.bars; let lo = 0, hi = b.length - 1; if (t < b[0]) return 0; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (b[m] <= t) lo = m; else hi = m - 1; } return lo; }
 function secAt(bar) { let cur = null; for (const x of P.secs) if (+x.bar <= bar) cur = x; return cur; }
+function fitLine(e) {
+  e.style.fontSize = ""; e.style.whiteSpace = ""; e.style.display = ""; e.style.lineHeight = "";
+  if (e.scrollWidth <= e.clientWidth + 1) return;
+  const cur = e.classList.contains("lc"), base = parseFloat(getComputedStyle(e).fontSize), min = cur ? 14 : 11;
+  let f = Math.max(min, base * (e.clientWidth - 2) / e.scrollWidth);
+  e.style.fontSize = f + "px";
+  for (let i = 0; i < 8 && e.scrollWidth > e.clientWidth + 1 && f > min; i++) { f = Math.max(min, f - 1); e.style.fontSize = f + "px"; }
+  if (e.scrollWidth <= e.clientWidth + 1) return;
+  e.style.whiteSpace = "normal";
+  if (cur) { e.style.lineHeight = "1.15"; const nx = e.nextElementSibling; if (nx) nx.style.display = "none"; }
+}
 function renderHud(t) {
   const hud = $("#hud"); if (!P.bars || !V.hud) return;
   const s = S.cur, bar = barAt(t), b = P.bars, len = (b[bar + 1] ?? b[bar] + (b[bar] - (b[bar - 1] ?? 0))) - b[bar];
@@ -1315,6 +1327,7 @@ function renderHud(t) {
   }
   if (ctlNow && P.lastCue !== bar) { P.lastCue = bar; hud.classList.remove("flash"); void hud.offsetWidth; hud.classList.add("flash"); }
   hud.replaceChildren(...kids);
+  hud.querySelectorAll(".lyrb .ln").forEach(fitLine); hud.querySelectorAll(".lyrb .lc").forEach(fitLine);
 }
 let raf = 0;
 function tick() {
