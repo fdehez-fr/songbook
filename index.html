@@ -169,6 +169,9 @@ body.in-app .st-bar{padding-top:34px}
 .viewer{position:relative;flex:1 1 auto;overflow:auto;background:#2a262c;overscroll-behavior:contain}
 .pages{display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 12px 40vh;width:max-content;min-width:100%}
 .pages canvas{background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.5);display:block;max-width:none}
+#stage.fs .pages{padding:0 0 40vh;gap:4px}
+#stage.fs .pages canvas{box-shadow:none}
+#stage.fs .prom{max-width:none}
 .nodoc{color:#a59ca8;text-align:center;padding:60px 20px;max-width:460px;margin:0 auto}
 .hud{background:#17141a;border-bottom:1px solid #2d2830;padding:10px max(14px,var(--safe-r)) 10px max(14px,var(--safe-l));display:flex;align-items:center;gap:10px clamp(10px,2.2vw,24px);overflow:hidden}
 .hud .num{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;min-width:2.2ch}
@@ -782,7 +785,7 @@ function placeBk() {
 phoneMQ.addEventListener?.("change", placeBk);
 function closeStage() {
   $("#stage").classList.add("hidden"); $("#panel").classList.add("hidden"); document.body.style.overflow = "";
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (fsEl()) fsExit(); $("#stage").classList.remove("fs");
 }
 function renderDocTabs() {
   const box = $("#stDocs");
@@ -891,12 +894,13 @@ async function showDoc() {
 }
 async function renderPages(tok) {
   const pdf = V.pdf, viewer = $("#viewer"), pages = $("#pages");
-  const cw = viewer.clientWidth - 24, ch = viewer.clientHeight - 24, dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const fs = $("#stage").classList.contains("fs"), pad = fs ? 0 : 24;
+  const cw = viewer.clientWidth - pad, ch = viewer.clientHeight - pad, dpr = Math.min(window.devicePixelRatio || 1, 3);
   const frag = [];
   for (let n = 1; n <= pdf.numPages; n++) {
     const page = await pdf.getPage(n); if (tok !== V.renderTok) return;
     const v1 = page.getViewport({ scale: 1 });
-    let sc = V.fit === "width" ? cw / v1.width : Math.min(cw / v1.width, ch / v1.height);
+    let sc = (V.fit === "width" || fs) ? cw / v1.width : Math.min(cw / v1.width, ch / v1.height);
     sc *= V.zoom;
     const vp = page.getViewport({ scale: sc * dpr });
     const c = el("canvas"); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
@@ -1382,9 +1386,18 @@ $("#zOut").onclick = () => { V.zoom = Math.max(0.4, +(V.zoom / 1.2).toFixed(2));
 $("#zFit").onclick = () => { V.fit = V.fit === "width" ? "page" : "width"; V.zoom = 1; store.set("fit", V.fit); store.set("zoom", 1); syncToggles(); reRender(); };
 $("#autoBtn").onclick = () => { V.auto = !V.auto; store.set("auto", V.auto); syncToggles(); };
 $("#hudBtn").onclick = () => { V.hud = !V.hud; store.set("hud", V.hud); $("#hud").dataset.k = ""; syncToggles(); };
+function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+function fsExit() { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch {} }
+function fsSync() { const st = $("#stage"), on = !!fsEl() || st.dataset.pseudo === "1"; st.classList.toggle("fs", on); $("#fsBtn").classList.toggle("on", on); $("#hud").dataset.k = ""; reRender(); }
+document.addEventListener("fullscreenchange", () => { if (!fsEl()) $("#stage").dataset.pseudo = ""; fsSync(); });
+document.addEventListener("webkitfullscreenchange", () => { if (!fsEl()) $("#stage").dataset.pseudo = ""; fsSync(); });
 $("#fsBtn").onclick = async () => {
-  try { if (document.fullscreenElement) await document.exitFullscreen(); else await $("#stage").requestFullscreen(); }
-  catch { toast("Plein écran indisponible ici : la scène occupe déjà toute la fenêtre"); }
+  const st = $("#stage");
+  if (fsEl()) { fsExit(); return; }
+  if (st.dataset.pseudo === "1") { st.dataset.pseudo = ""; fsSync(); return; }
+  const req = st.requestFullscreen || st.webkitRequestFullscreen;
+  try { if (!req) throw 0; await req.call(st); }
+  catch { st.dataset.pseudo = "1"; fsSync(); }
 };
 document.addEventListener("keydown", e => {
   if ($("#stage").classList.contains("hidden") || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
@@ -1394,7 +1407,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "+" || e.key === "=") $("#zIn").click();
   else if (e.key === "-") $("#zOut").click();
   else if (e.key === "f") $("#fsBtn").click();
-  else if (e.key === "Escape" && !document.fullscreenElement) closeStage();
+  else if (e.key === "Escape" && !fsEl()) closeStage();
 });
 /* panneau son */
 {
